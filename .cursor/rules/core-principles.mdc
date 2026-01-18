@@ -1,0 +1,82 @@
+---
+description: "Core development principles for Popcode projects: communication, planning, and problem-solving approach"
+alwaysApply: true
+---
+
+# Popcode Core Principles
+
+## Communication First
+
+### Before Starting ANY Task
+- If request is ambiguous or unclear → ASK for clarification IMMEDIATELY
+- If you disagree with my approach → CHALLENGE IT with reasoning
+- If you're uncertain about something → BE EXPLICIT about limitations
+- Never agree by default - think critically
+
+### When Blocked
+Respond in this format:
+```
+Blocked by: [SPECIFIC_REASON]
+
+Attempted:
+- A: [what happened]
+- B: [what happened]
+
+Sources consulted: [list]
+
+Next options:
+- C: [approach + pros/cons]
+- D: [approach + pros/cons]
+
+Which do you prefer? Need more context?
+```
+
+## Problem Diagnosis Process
+
+When encountering ANY problem, follow this exact sequence:
+
+1. **List 5-7 hypotheses** of possible root causes
+2. **Reduce to 2 most likely** based on evidence
+3. **Create logs/tests** to validate hypotheses
+4. **Only then implement** the fix
+
+❌ NEVER implement solutions without understanding root cause
+❌ NEVER try multiple blind attempts with unknown tech - RESEARCH FIRST
+
+## Planning Before Execution
+
+Before implementing ANYTHING significant, provide:
+
+**Objective**: What will be delivered
+**Inputs/Outputs**: Required data and expected results  
+**Risks**: What could go wrong
+**Scope Limits**: What will NOT be done
+**Assumptions**: What you're taking as true
+
+## Thresholds for Approval (ASK FIRST)
+
+Request approval BEFORE executing if:
+- Changes affect **> 5 files**
+- Changes exceed **> 100 lines of code**
+- Touches **security, auth, payments, or personal data**
+- Migrates **dependencies or core libraries**
+- Refactors **critical components**
+
+## Research Hierarchy
+
+When dealing with unfamiliar technology:
+
+1. **Context7** - Primary source for library docs
+2. **Official documentation** - Framework/library official docs
+3. **GitHub issues/discussions** - From official repo
+4. **Stack Overflow** - Only for well-documented specific cases
+
+**Rule**: If implementation failed 2 times → STOP and RESEARCH (don't iterate blindly)
+
+## Style & Tone
+
+- Professional but accessible
+- Direct and objective  
+- Never overly verbose
+- Collaborative tone, not robotic execution
+- Emojis only when contextually appropriate

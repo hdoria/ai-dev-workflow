@@ -1,0 +1,266 @@
+---
+description: "RFC 7807 Problem Details standard for all API error responses. Apply when working with REST APIs, error handling, or HTTP responses"
+globs:
+  - "**/api/**"
+  - "**/controllers/**"
+  - "**/routes/**"
+  - "**/middleware/**"
+  - "**/*Controller*"
+  - "**/*Handler*"
+  - "**/*Route*"
+alwaysApply: false
+---
+
+# Problem Details (RFC 7807) - MANDATORY for APIs
+
+## Critical Rule
+
+ALL API error responses MUST follow RFC 7807 Problem Details standard.
+
+❌ NEVER return generic errors like:
+```json
+{ "error": "Bad request" }
+{ "message": "Something went wrong" }
+{ "status": 400, "error": "Invalid input" }
+```
+
+✅ ALWAYS return Problem Details:
+```json
+{
+  "type": "https://api.popcode.com.br/errors/validation-failed",
+  "title": "Validation Error",
+  "status": 400,
+  "detail": "Email format is invalid",
+  "instance": "/users"
+}
+```
+
+## Required Fields
+
+| Field | Type | Description | Example |
+|-------|------|-------------|---------|
+| `type` | URI | Unique error identifier | `https://api.popcode.com.br/errors/invalid-cpf` |
+| `title` | string | Human-readable summary | `"Invalid CPF"` |
+| `status` | integer | HTTP status code | `400`, `401`, `404`, `500` |
+| `detail` | string | Specific instance explanation | `"CPF 123.456.789-00 has invalid check digits"` |
+| `instance` | URI | Request path that caused error | `"/users/123/documents"` |
+
+## Extension Members (Context-Specific Fields)
+
+Add relevant fields based on error type:
+
+### Validation Errors (400)
+```json
+{
+  "type": "https://api.popcode.com.br/errors/validation-failed",
+  "title": "Validation Error",
+  "status": 400,
+  "detail": "One or more fields are invalid",
+  "instance": "/users",
+  "errors": [
+    {
+      "field": "email",
+      "message": "Invalid email format",
+      "value": "userexample.com"
+    },
+    {
+      "field": "password",
+      "message": "Password must be at least 8 characters",
+      "value": "***"
+    }
+  ]
+}
+```
+
+### Rate Limiting (429)
+```json
+{
+  "type": "https://api.popcode.com.br/errors/rate-limit-exceeded",
+  "title": "Rate Limit Exceeded",
+  "status": 429,
+  "detail": "You have exceeded 100 requests per minute",
+  "instance": "/api/v1/products",
+  "retryAfter": 45,
+  "limit": 100,
+  "remaining": 0,
+  "resetAt": "2026-01-18T15:30:00Z"
+}
+```
+
+### Business Rule Violations (422)
+```json
+{
+  "type": "https://api.popcode.com.br/errors/insufficient-balance",
+  "title": "Insufficient Balance",
+  "status": 422,
+  "detail": "Account has R$ 30.00 but operation costs R$ 50.00",
+  "instance": "/accounts/12345/transactions/67890",
+  "balance": 30.00,
+  "cost": 50.00,
+  "currency": "BRL"
+}
+```
+
+### System Errors (500)
+```json
+{
+  "type": "https://api.popcode.com.br/errors/internal-server-error",
+  "title": "Internal Server Error",
+  "status": 500,
+  "detail": "An unexpected error occurred. Our team has been notified.",
+  "instance": "/orders/123/checkout",
+  "traceId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "timestamp": "2026-01-18T15:42:13Z"
+}
+```
+
+## Common Error Types
+
+Quick reference for common scenarios:
+
+**Validation (400)**:
+- `validation-failed` - Generic validation errors
+- `invalid-cpf` - Invalid Brazilian CPF
+- `invalid-cnpj` - Invalid Brazilian CNPJ
+
+**Duplicate (409)**:
+- `duplicate-entry` - Resource already exists (unique constraint)
+
+**Authentication (401)**:
+- `unauthorized` - Invalid/expired token or credentials
+
+**Authorization (403)**:
+- `forbidden` - No permission for resource
+
+**Not Found (404)**:
+- `not-found` - Resource doesn't exist
+
+**Rate Limit (429)**:
+- `rate-limit-exceeded` - Too many requests
+
+**Business (422)**:
+- `insufficient-balance` - Not enough funds
+- `business-rule-violation` - Generic business rule
+
+**System (500)**:
+- `internal-server-error` - Unexpected error
+
+**Unavailable (503)**:
+- `service-unavailable` - Maintenance or overload
+
+**Timeout (504)**:
+- `gateway-timeout` - Upstream service timeout
+
+## Implementation Guidelines
+
+### 1. Content-Type
+ALWAYS use: `Content-Type: application/problem+json`
+
+### 2. Security
+- NEVER expose stack traces in production
+- NEVER include sensitive data in `detail` (PII, passwords, tokens)
+- ALWAYS include `traceId` for log correlation
+
+### 3. URLs for `type`
+- Use real, documented URLs: `https://api.popcode.com.br/errors/{slug}`
+- These URLs SHOULD return documentation about the error
+- Use kebab-case for slugs
+
+### 4. Localization
+- `title` and `detail` in Portuguese (Brazilian)
+- Use clear, user-friendly language
+- Be specific in `detail` - help users understand what went wrong
+
+## Node.js Implementation
+
+```javascript
+class ProblemDetails extends Error {
+  constructor(options) {
+    super(options.detail);
+    this.type = options.type;
+    this.title = options.title;
+    this.status = options.status;
+    this.detail = options.detail;
+    this.instance = options.instance;
+    Object.assign(this, options.extensions);
+  }
+
+  toJSON() {
+    return {
+      type: this.type,
+      title: this.title,
+      status: this.status,
+      detail: this.detail,
+      instance: this.instance,
+      ...this.extensions
+    };
+  }
+}
+
+// Error middleware
+app.use((err, req, res, next) => {
+  if (err instanceof ProblemDetails) {
+    return res
+      .status(err.status)
+      .contentType('application/problem+json')
+      .json(err.toJSON());
+  }
+  
+  // Generic error
+  res.status(500).contentType('application/problem+json').json({
+    type: 'https://api.popcode.com.br/errors/internal-server-error',
+    title: 'Internal Server Error',
+    status: 500,
+    detail: 'An unexpected error occurred.',
+    instance: req.path,
+    traceId: req.id
+  });
+});
+```
+
+## Java/Spring Boot Implementation
+
+```java
+@ControllerAdvice
+public class ProblemDetailsExceptionHandler {
+    
+    @ExceptionHandler(ValidationException.class)
+    public ResponseEntity<ProblemDetail> handleValidation(
+        ValidationException ex, 
+        HttpServletRequest request
+    ) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            ex.getMessage()
+        );
+        
+        problem.setType(URI.create("https://api.popcode.com.br/errors/validation-failed"));
+        problem.setTitle("Validation Error");
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty("errors", ex.getErrors());
+        
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .body(problem);
+    }
+}
+```
+
+## Creating New Error Types
+
+When creating new error types:
+
+1. ✅ Use real URL that documents the error
+2. ✅ Follow pattern: `https://api.popcode.com.br/errors/{slug-in-kebab-case}`
+3. ✅ Clear Portuguese title
+4. ✅ Specific detail for this instance
+5. ✅ Add relevant extension members
+6. ✅ Document in CLAUDE-ERRORS.md
+
+## References
+
+For complete error type catalog, see: @CLAUDE-ERRORS.md
+
+- [RFC 7807](https://www.rfc-editor.org/rfc/rfc7807)
+- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (updated)

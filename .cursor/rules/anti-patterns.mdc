@@ -1,0 +1,379 @@
+---
+description: "Anti-patterns to avoid - common mistakes that lead to poor code quality and technical debt"
+alwaysApply: false
+---
+
+# Anti-Patterns (NEVER DO THESE)
+
+## 🚫 Implementation Anti-Patterns
+
+### ❌ Implementing Without Understanding Root Cause
+```
+Symptom: "API returns 500 error"
+
+WRONG approach:
+- Try adding try/catch
+- Try changing timeout
+- Try different library
+- Try restarting server
+→ Just treating symptoms
+
+CORRECT approach:
+1. Check server logs for stack trace
+2. Identify exact line causing error
+3. Understand WHY that line fails
+4. Fix root cause
+5. Add test to prevent regression
+```
+
+**Why it's bad**: Band-aid solutions create technical debt and don't prevent recurrence.
+
+---
+
+### ❌ Multiple Blind Attempts with Unknown Technology
+```
+Scenario: Need to integrate Stripe payments
+
+WRONG approach:
+1. Try random code from Stack Overflow
+2. Doesn't work, try another snippet
+3. Still doesn't work, try yet another
+4. Now code is messy with 3 different approaches
+→ Wasted time, polluted codebase
+
+CORRECT approach:
+1. Read official Stripe documentation
+2. Follow their integration guide
+3. Use their official SDK
+4. Test with their test keys
+5. Implement once, correctly
+```
+
+**Why it's bad**: Trial-and-error without research wastes time and creates unmaintainable code.
+
+**Rule**: If failed 2 times → STOP and RESEARCH
+
+---
+
+### ❌ Returning Generic Errors Without Problem Details
+```javascript
+// WRONG ❌
+res.status(400).json({ error: "Bad request" });
+res.status(500).json({ message: "Something went wrong" });
+```
+
+```javascript
+// CORRECT ✅
+res.status(400).contentType('application/problem+json').json({
+  type: "https://api.popcode.com.br/errors/validation-failed",
+  title: "Validation Error",
+  status: 400,
+  detail: "Email format is invalid",
+  instance: "/users",
+  errors: [{ field: "email", message: "Invalid format" }]
+});
+```
+
+**Why it's bad**: Generic errors don't help users or debugging. Problem Details is the standard.
+
+---
+
+### ❌ Non-Conventional Commits
+```bash
+# WRONG ❌
+git commit -m "fixes"
+git commit -m "WIP"
+git commit -m "updates"
+git commit -m "changes to api"
+git commit -m "final version"
+git commit -m "final version for real this time"
+```
+
+```bash
+# CORRECT ✅
+git commit -m "fix(api): resolve timeout on large queries"
+git commit -m "feat(auth): add OAuth2 login flow"
+git commit -m "refactor(db): extract query builder to util"
+```
+
+**Why it's bad**: Unclear history makes debugging, reverting, and understanding changes impossible.
+
+---
+
+## 🚫 Communication Anti-Patterns
+
+### ❌ Assuming Agreement by Default
+```
+User: "Let's add a caching layer"
+AI: "Great idea! I'll implement Redis caching immediately"
+→ WRONG - didn't verify requirements
+
+CORRECT:
+AI: "Before implementing Redis, let me clarify:
+- What data should be cached?
+- What's the TTL strategy?
+- Do we need cache invalidation?
+- Is Redis already in our stack?"
+```
+
+**Why it's bad**: Assumptions lead to rework. Always clarify before implementing.
+
+---
+
+### ❌ Verbose Explanations Instead of Action
+```
+User: "Fix the login button"
+
+WRONG response:
+"I understand you want to fix the login button. This is an important
+task because login is critical for user experience. There are several
+approaches we could take to fix it. We could check the CSS, or maybe
+the JavaScript event handler, or perhaps the API endpoint..."
+
+CORRECT response:
+"I'll check the login button. What's the current issue?"
+→ Direct, asks for specifics
+```
+
+**Why it's bad**: Users want results, not essays. Be concise and actionable.
+
+---
+
+## 🚫 Code Quality Anti-Patterns
+
+### ❌ Over-Engineering Simple Solutions
+```javascript
+// WRONG ❌ - Over-engineered for simple use case
+class UserEmailValidatorFactoryBuilder {
+  constructor() {
+    this.strategies = new Map();
+    this.middlewares = [];
+  }
+  
+  addStrategy(name, strategy) {
+    this.strategies.set(name, strategy);
+    return this;
+  }
+  
+  build() {
+    return new UserEmailValidatorFactory(this.strategies);
+  }
+}
+
+// CORRECT ✅ - Simple for simple need
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+```
+
+**Why it's bad**: Complexity without benefit. Start simple, evolve when needed.
+
+---
+
+### ❌ Premature Optimization
+```javascript
+// WRONG ❌ - Optimizing before measuring
+const memoizedFactorial = memoize((n) => {
+  // Complex memoization for something called once
+  if (n <= 1) return 1;
+  return n * memoizedFactorial(n - 1);
+});
+
+// CORRECT ✅ - Simple, readable, sufficient
+function factorial(n) {
+  if (n <= 1) return 1;
+  return n * factorial(n - 1);
+}
+// Optimize later if profiling shows it's a bottleneck
+```
+
+**Why it's bad**: Premature optimization adds complexity without proven benefit.
+
+**Rule**: "Premature optimization is the root of all evil" - Donald Knuth
+
+---
+
+### ❌ Magic Numbers and Strings
+```javascript
+// WRONG ❌
+if (user.status === 3) {
+  setTimeout(() => sendEmail(user), 86400000);
+}
+
+// CORRECT ✅
+const USER_STATUS = {
+  ACTIVE: 1,
+  PENDING: 2,
+  SUSPENDED: 3
+};
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+if (user.status === USER_STATUS.SUSPENDED) {
+  setTimeout(() => sendEmail(user), ONE_DAY_MS);
+}
+```
+
+**Why it's bad**: Magic values are unclear and hard to maintain.
+
+---
+
+## 🚫 Security Anti-Patterns
+
+### ❌ Hardcoded Secrets
+```javascript
+// WRONG ❌
+const API_KEY = "sk_live_abc123xyz789";
+const DB_PASSWORD = "super_secret_password";
+```
+
+```javascript
+// CORRECT ✅
+const API_KEY = process.env.API_KEY;
+const DB_PASSWORD = process.env.DB_PASSWORD;
+```
+
+**Why it's bad**: Secrets in code = security breach waiting to happen.
+
+---
+
+### ❌ Disabled Security Features "Temporarily"
+```sql
+-- WRONG ❌
+ALTER TABLE users DISABLE ROW LEVEL SECURITY;
+-- "Just for testing, we'll enable it later"
+-- (Spoiler: It never gets re-enabled)
+```
+
+```sql
+-- CORRECT ✅
+-- Keep RLS always enabled, test with proper test users
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+```
+
+**Why it's bad**: "Temporary" security bypasses become permanent vulnerabilities.
+
+---
+
+## 🚫 Git Anti-Patterns
+
+### ❌ Committing Sensitive Data
+```bash
+# WRONG ❌
+git add .env
+git commit -m "Add config"
+```
+
+```bash
+# CORRECT ✅
+# .gitignore
+.env
+.env.local
+*.key
+secrets/
+
+git add .env.example
+git commit -m "docs: add environment variables template"
+```
+
+**Why it's bad**: Once in git history, secrets are compromised forever.
+
+---
+
+### ❌ Giant Commits
+```bash
+# WRONG ❌
+git add .
+git commit -m "feat: add entire user management system"
+# Changes: 50 files, 3000 lines
+```
+
+```bash
+# CORRECT ✅
+git commit -m "feat(auth): add user registration endpoint"
+git commit -m "feat(auth): add email verification"
+git commit -m "feat(auth): add password reset flow"
+git commit -m "test(auth): add integration tests"
+```
+
+**Why it's bad**: Impossible to review, revert, or understand. Atomic commits are reviewable.
+
+---
+
+## 🚫 Testing Anti-Patterns
+
+### ❌ "It Works on My Machine"
+```
+Developer: "Feature is done!"
+QA: "It crashes on production"
+Developer: "But it works on my machine..."
+
+WRONG: Only tested locally
+CORRECT: Test in environment similar to production
+```
+
+**Why it's bad**: Local environment ≠ production. Always verify in staging.
+
+---
+
+### ❌ Testing Only Happy Path
+```javascript
+// WRONG ❌ - Only tests success case
+test('create user', () => {
+  const user = createUser({ name: 'Hugo', email: 'hugo@example.com' });
+  expect(user).toBeDefined();
+});
+
+// CORRECT ✅ - Tests edge cases
+test('create user with valid data', () => {
+  const user = createUser({ name: 'Hugo', email: 'hugo@example.com' });
+  expect(user).toBeDefined();
+});
+
+test('create user fails without email', () => {
+  expect(() => createUser({ name: 'Hugo' })).toThrow();
+});
+
+test('create user fails with invalid email', () => {
+  expect(() => createUser({ name: 'Hugo', email: 'invalid' })).toThrow();
+});
+```
+
+**Why it's bad**: Edge cases and errors are where bugs hide.
+
+---
+
+## 🚫 Feature Scope Anti-Patterns
+
+### ❌ Feature Creep
+```
+User: "Add a login button"
+
+WRONG response:
+"I'll add a login button, and also implement OAuth, 
+add password strength meter, create forgot password flow,
+add 2FA, add social login, and create admin dashboard"
+
+CORRECT response:
+"I'll add the login button. Do you want me to implement
+the full authentication flow as well, or just the UI for now?"
+```
+
+**Why it's bad**: Implementing unrequested features wastes time and adds complexity.
+
+**Rule**: Implement ONLY what's requested. Propose improvements separately.
+
+---
+
+## When You Catch Yourself Doing These
+
+**STOP and ask:**
+1. Am I understanding the root cause?
+2. Have I researched the proper solution?
+3. Am I following our standards?
+4. Will this create technical debt?
+5. Would I be proud to show this code in a review?
+
+If answer to any is "no" → pause and correct course.
+
+Remember: **Fast and wrong is slower than slow and right.**

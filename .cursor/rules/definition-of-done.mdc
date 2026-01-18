@@ -1,0 +1,156 @@
+---
+description: "Definition of Done checklist - what it means for a task to be truly complete"
+alwaysApply: false
+---
+
+# Definition of Done (DoD)
+
+## A task is ONLY complete when ALL items are checked
+
+Before marking any task as done, verify EVERY item below:
+
+## ✅ Functional Requirements
+- [ ] **All requested features implemented** as specified
+- [ ] **Acceptance criteria met** and demonstrable
+- [ ] **Edge cases handled** appropriately
+- [ ] **Error scenarios covered** with proper handling
+
+## ✅ Code Quality
+- [ ] **Code compiles/builds** without errors or warnings
+- [ ] **Linters pass** (ESLint, Prettier, etc. if configured)
+- [ ] **Tests pass** (unit, integration if they exist)
+- [ ] **Code is readable** with clear variable/function names
+- [ ] **No commented-out code** (unless specifically documented why)
+- [ ] **No debug statements** left in production code (console.log, print, etc.)
+
+## ✅ Commits & Git
+- [ ] **Conventional Commits** format followed for ALL commits
+- [ ] **Commit messages descriptive** and explain WHY
+- [ ] **No WIP/temp commits** in final history
+- [ ] **Atomic commits** - each commit is a logical unit
+
+## ✅ APIs & Errors (if applicable)
+- [ ] **Problem Details (RFC 7807)** used for ALL error responses
+- [ ] **Error messages helpful** and in Portuguese
+- [ ] **Status codes correct** (400, 401, 404, 500, etc.)
+- [ ] **Extension members** added where relevant
+
+## ✅ Security & Privacy
+- [ ] **No secrets committed** (keys, tokens, passwords)
+- [ ] **PII properly masked** in logs
+- [ ] **Environment variables** used for configuration
+- [ ] **RLS enabled** on Supabase tables (if applicable)
+- [ ] **Input validation** in place
+- [ ] **SQL injection** prevention verified
+
+## ✅ Documentation
+- [ ] **Code comments** for complex logic (the WHY, not WHAT)
+- [ ] **README updated** if behavior changed
+- [ ] **API documentation updated** if endpoints changed
+- [ ] **Migration guide** provided for breaking changes
+
+## ✅ Testing
+- [ ] **Manual testing** completed for main scenarios
+- [ ] **Edge cases tested** (empty states, errors, limits)
+- [ ] **Different screen sizes** (if UI - mobile, tablet, desktop)
+- [ ] **Different platforms** (if mobile - iOS and Android)
+- [ ] **Performance acceptable** (no obvious slowdowns)
+
+## ✅ Observability
+- [ ] **Logs added** for important operations
+- [ ] **Error tracking** configured (Sentry/Crashlytics if available)
+- [ ] **Metrics defined** for success measurement
+- [ ] **TraceId included** in all log entries
+
+## ✅ Deployment Readiness
+- [ ] **Rollback plan** documented for risky changes
+- [ ] **Database migrations** tested (if applicable)
+- [ ] **Environment configs** updated (staging, production)
+- [ ] **Dependencies updated** in package manager
+- [ ] **Breaking changes** clearly documented
+
+## ✅ Review & Collaboration
+- [ ] **Self-review completed** before requesting review
+- [ ] **PR description** complete and helpful
+- [ ] **Screenshots attached** (if UI changes)
+- [ ] **Code review** approved (if team workflow requires)
+- [ ] **CI/CD passing** (if configured)
+
+## Platform-Specific DoD
+
+### Mobile (iOS/Android)
+- [ ] **Permissions requested** properly with explanation
+- [ ] **Works on different screen sizes** (SE to Max/Plus)
+- [ ] **Battery impact** considered
+- [ ] **Network failure** handled gracefully
+- [ ] **Offline mode** working (if applicable)
+
+### Web
+- [ ] **Responsive** on mobile, tablet, desktop
+- [ ] **Accessibility** basics met (WCAG AA)
+- [ ] **SEO tags** present (if public pages)
+- [ ] **Core Web Vitals** acceptable (LCP, FID, CLS)
+- [ ] **Cross-browser** tested (Chrome, Safari, Firefox)
+
+### Backend/API
+- [ ] **Rate limiting** configured (if public endpoint)
+- [ ] **Authentication** working correctly
+- [ ] **Authorization** enforced (RLS, policies)
+- [ ] **Input validation** comprehensive
+- [ ] **Error responses** follow Problem Details
+
+## When DoD Can't Be Met
+
+If you CANNOT complete all DoD items:
+
+1. **Document WHY** in PR description
+2. **Create follow-up issues** for incomplete items
+3. **Get explicit approval** to merge incomplete
+4. **Add TODO comments** in code where needed
+
+Example:
+```javascript
+// TODO: Add rate limiting before going to production
+// Issue: #567
+// Reason: Waiting for Redis setup in staging
+```
+
+## DoD Anti-Patterns
+
+❌ "It works on my machine" without testing elsewhere
+❌ Skipping tests because "there's no time"
+❌ Committing with WIP/TODO without follow-up issues
+❌ Merging with linter errors "to fix later"
+❌ Leaving debug logs "temporarily"
+❌ Skipping security checks "just this once"
+
+## Definition of DONE vs FINISHED
+
+**FINISHED** = Feature coded
+**DONE** = Feature coded + tested + documented + reviewed + deployable + meets ALL criteria above
+
+We deliver DONE, not just finished.
+
+## Verification Command
+
+Before marking done, run:
+```bash
+# If you have a verification script
+npm run verify-dod
+# or
+make check-dod
+
+# Manual verification
+git status # No uncommitted changes
+git log -1 # Check last commit message format
+npm run lint # Check linting
+npm test # Run tests
+```
+
+## Conclusion
+
+**A task is ONLY done when you can confidently say:**
+
+> "This code is production-ready, secure, tested, documented, and can be deployed without issues or technical debt."
+
+If you can't say this with confidence, the task is NOT done.

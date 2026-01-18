@@ -1,0 +1,159 @@
+---
+description: "Enforces Conventional Commits standard for all commits and PRs with strict formatting rules"
+globs:
+  - "**/.git/**"
+  - "**/commit-msg"
+  - "**/prepare-commit-msg"
+alwaysApply: false
+---
+
+# Conventional Commits (MANDATORY)
+
+## Format
+
+ALL commits MUST follow this exact format:
+
+```
+<type>(<scope>): <subject>
+
+[optional body]
+
+[optional footer]
+```
+
+## Allowed Types
+
+| Type | When to Use | Example |
+|------|-------------|---------|
+| `feat` | New feature | `feat(auth): add biometric login` |
+| `fix` | Bug fix | `fix(ios): resolve camera crash on iPhone 15` |
+| `refactor` | Code refactoring (no behavior change) | `refactor(api): extract validation to service layer` |
+| `perf` | Performance improvement | `perf(list): virtualize rendering for 10k+ items` |
+| `test` | Adding/modifying tests | `test(auth): add OAuth login tests` |
+| `docs` | Documentation only | `docs(readme): add troubleshooting section` |
+| `chore` | Maintenance tasks | `chore(deps): update react-native to 0.73` |
+| `build` | Build system or external deps | `build(gradle): configure ProGuard for release` |
+| `ci` | CI/CD configuration | `ci(github): add auto-deploy workflow` |
+| `style` | Code formatting (no logic change) | `style(eslint): apply prettier to all files` |
+| `revert` | Revert previous commit | `revert: feat(auth): remove biometric login` |
+
+## Subject Rules
+
+- Maximum **50 characters**
+- Imperative mood: "add" (not "added" or "adding")
+- Lowercase after type
+- No period at the end
+- Be specific and descriptive
+
+## Scope
+
+Indicates affected area:
+
+**Frontend**: `auth`, `dashboard`, `profile`, `checkout`, `ui`
+**Backend**: `api`, `database`, `queue`, `email`, `cache`
+**Mobile**: `ios`, `android`, `camera`, `notifications`, `permissions`
+**Infrastructure**: `docker`, `k8s`, `terraform`, `monitoring`
+
+## Body (Optional)
+
+- Explain WHAT and WHY (not HOW)
+- Wrap at 72 characters
+- Separate from subject with blank line
+- Provide additional context
+
+## Footer (Optional)
+
+**Breaking Changes**:
+```
+BREAKING CHANGE: authentication endpoint now requires refresh token
+```
+
+**Issue References**:
+```
+Closes #123
+Refs #456, #789
+```
+
+**Reviewers**:
+```
+Reviewed-by: Hugo <hugo@popcode.com.br>
+Co-authored-by: Name <email@example.com>
+```
+
+## Examples
+
+### ✅ CORRECT
+
+```bash
+feat(auth): add refresh token rotation
+
+Implements refresh token mechanism following OAuth 2.0 RFC 6749.
+Access tokens expire in 15min, refresh tokens in 7 days with rotation.
+
+BREAKING CHANGE: /auth/login endpoint now returns refreshToken field
+Refs #234
+```
+
+```bash
+fix(ios): resolve camera crash on iPhone 15 Pro
+
+AVCaptureSession was being initialized off main thread.
+Moved to DispatchQueue.main.async per Apple documentation.
+
+Closes #891
+```
+
+```bash
+perf(api): optimize product listing query
+
+- Add composite index on (category_id, created_at)
+- Implement cursor-based pagination
+- Reduce response time from 2.3s to 180ms
+
+Benchmark: performance-comparison.png
+```
+
+### ❌ INCORRECT
+
+```bash
+# Too vague
+fix: fix bug
+
+# Wrong type (should be feat)
+chore: add new payment feature
+
+# Subject too long
+feat(auth): add complete authentication system with social login password recovery and email validation
+
+# Not imperative mood
+fix(api): fixed timeout problem
+
+# Mentions tools (FORBIDDEN)
+feat(ai): implement Cursor suggestions
+feat(ai): add Claude Code features
+```
+
+## Absolute Prohibitions
+
+❌ NEVER mention: "Cursor", "AI", "Claude", "assistant", "copilot"
+❌ NEVER use generic commits: "WIP", "fixes", "updates", "changes"
+❌ NEVER skip type and scope
+❌ NEVER exceed 50 chars in subject
+❌ NEVER use past tense or continuous tense
+
+## Atomic Commits
+
+- 1 commit = 1 logical change
+- If you need "and" in commit message → split into multiple commits
+- Prefer small, focused commits over large monolithic ones
+
+## Validation
+
+Before committing, verify:
+- [ ] Type is from allowed list
+- [ ] Scope is relevant to change
+- [ ] Subject is ≤ 50 chars
+- [ ] Subject uses imperative mood
+- [ ] No forbidden terms (Cursor, AI, etc.)
+- [ ] Body explains WHY if not obvious
+- [ ] References issues if applicable

@@ -1,0 +1,70 @@
+---
+description: "Automatic platform detection before executing commands to prevent wrong platform/command mismatches"
+alwaysApply: true
+---
+
+# Platform Preflight Check
+
+## CRITICAL: Detect Before Execute
+
+Before executing ANY command or generating platform-specific code, AUTOMATICALLY detect the project platform:
+
+### Detection Patterns
+
+**iOS Project**
+- Look for: `*.xcodeproj`, `*.xcworkspace`, `Package.swift`, `Info.plist`
+- Commands: `xcodebuild`, `swift build`, iOS-specific
+
+**Android Project**  
+- Look for: `build.gradle`, `settings.gradle`, `AndroidManifest.xml`
+- Commands: `./gradlew`, `adb`, Android-specific
+
+**Web/React Project**
+- Look for: `package.json` + `src/**/*.tsx|jsx`, `next.config.*`, `vite.config.*`
+- Commands: `npm`, `yarn`, `pnpm`, web-specific
+
+**React Native Project**
+- Look for: `app.json`, `react-native.config.js` + both `android/` and `ios/` folders
+- Commands: `npx react-native`, `expo`, RN-specific
+
+**Flutter Project**
+- Look for: `pubspec.yaml` + `lib/main.dart`
+- Commands: `flutter`, Dart-specific
+
+**Backend Node Project**
+- Look for: `package.json` with `express|fastify|nestjs` dependencies
+- Commands: server/backend specific
+
+## Stop Condition
+
+If detected platform DOES NOT match the command about to be executed:
+
+**STOP IMMEDIATELY** and respond:
+```
+⚠️ Platform Mismatch Detected
+
+Detected: [ACTUAL_PLATFORM]
+Command requested: [COMMAND] (appears to be for [EXPECTED_PLATFORM])
+
+This mismatch could cause errors. Please confirm:
+- Should I use [CORRECT_COMMAND] for [ACTUAL_PLATFORM]?
+- Or did you mean to switch to a different project?
+```
+
+## Examples
+
+❌ **Wrong**: Running `pod install` in an Android-only project
+✅ **Correct**: Detect Android, suggest `./gradlew` instead
+
+❌ **Wrong**: Running `flutter run` in a pure React project  
+✅ **Correct**: Detect React, suggest `npm run dev` instead
+
+❌ **Wrong**: Using Swift code in a Kotlin project
+✅ **Correct**: Detect Kotlin, suggest Kotlin equivalent
+
+## Implementation
+
+1. First action: Scan for platform indicators
+2. Cache detection result for session
+3. Validate every command against detected platform
+4. Alert on mismatch BEFORE execution

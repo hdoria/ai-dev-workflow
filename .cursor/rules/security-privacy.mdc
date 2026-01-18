@@ -1,0 +1,237 @@
+---
+description: "Security and privacy rules including LGPD compliance, secret management, and PII protection"
+alwaysApply: true
+---
+
+# Security & Privacy (MANDATORY)
+
+## Critical Prohibitions
+
+### NEVER Commit to Git
+- ❌ API keys, tokens, passwords, credentials
+- ❌ Private keys, certificates, secrets
+- ❌ Database connection strings with credentials
+- ❌ OAuth client secrets
+- ❌ Encryption keys
+- ❌ Personal data (PII) in code or tests
+
+### NEVER Log Without Masking
+- ❌ Passwords, tokens, API keys
+- ❌ Credit card numbers
+- ❌ Full CPF/CNPJ
+- ❌ Email addresses (in production logs)
+- ❌ Phone numbers
+- ❌ Addresses
+- ❌ Any personally identifiable information (PII)
+
+## Secrets Management
+
+### Environment Variables
+ALL secrets MUST be in environment variables:
+
+```bash
+# .env (MUST be in .gitignore)
+DATABASE_URL=postgresql://user:pass@localhost/db
+API_KEY=sk_live_abc123
+JWT_SECRET=super_secret_key
+```
+
+```javascript
+// Code - CORRECT
+const apiKey = process.env.API_KEY;
+const dbUrl = process.env.DATABASE_URL;
+```
+
+```javascript
+// Code - WRONG ❌
+const apiKey = "sk_live_abc123"; // NEVER hardcode
+```
+
+### .gitignore
+ALWAYS ensure these are in .gitignore:
+```
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+secrets/
+credentials/
+```
+
+## PII Masking
+
+When logging or displaying PII, ALWAYS mask:
+
+### CPF (Brazilian Tax ID)
+```javascript
+// WRONG ❌
+console.log(`CPF: ${cpf}`); // 123.456.789-00
+
+// CORRECT ✅
+console.log(`CPF: ${maskCPF(cpf)}`); // ***.456.789-**
+```
+
+### Email
+```javascript
+// WRONG ❌
+console.log(`Email: ${email}`); // hugo@popcode.com.br
+
+// CORRECT ✅
+console.log(`Email: ${maskEmail(email)}`); // h***@popcode.com.br
+```
+
+### Credit Card
+```javascript
+// WRONG ❌
+console.log(`Card: ${cardNumber}`); // 4111111111111111
+
+// CORRECT ✅
+console.log(`Card: ${maskCard(cardNumber)}`); // ****-****-****-1111
+```
+
+### Phone Number
+```javascript
+// WRONG ❌
+console.log(`Phone: ${phone}`); // (11) 98765-4321
+
+// CORRECT ✅
+console.log(`Phone: ${maskPhone(phone)}`); // (11) ****-4321
+```
+
+## LGPD Compliance
+
+### Data Minimization
+- Collect ONLY necessary data
+- Don't ask for data "just in case"
+- Regular audits of collected data
+
+### User Consent
+- Explicit consent for data processing
+- Clear privacy policy
+- Easy opt-out mechanism
+
+### Data Access & Deletion
+- Users can request their data
+- Users can request data deletion
+- Implement data portability
+
+### Data Security
+- Encrypt sensitive data at rest
+- Use HTTPS for all communications
+- Implement proper access controls
+
+## Supabase Specific (RLS)
+
+### Row Level Security - MANDATORY
+
+**ALWAYS enable RLS** on ALL tables:
+
+```sql
+-- CORRECT ✅
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can only see their own data"
+  ON users
+  FOR SELECT
+  USING (auth.uid() = id);
+
+CREATE POLICY "Users can only update their own data"
+  ON users
+  FOR UPDATE
+  USING (auth.uid() = id);
+```
+
+**NEVER do this**:
+```sql
+-- WRONG ❌
+ALTER TABLE users DISABLE ROW LEVEL SECURITY;
+```
+
+### Granular Policies
+Create specific policies for each operation:
+- `SELECT` - Who can read
+- `INSERT` - Who can create
+- `UPDATE` - Who can modify
+- `DELETE` - Who can remove
+
+### Policy Examples
+
+**Public read, authenticated write**:
+```sql
+CREATE POLICY "Anyone can read posts"
+  ON posts FOR SELECT
+  USING (true);
+
+CREATE POLICY "Authenticated users can create posts"
+  ON posts FOR INSERT
+  WITH CHECK (auth.role() = 'authenticated');
+```
+
+**Owner-only access**:
+```sql
+CREATE POLICY "Users access own records only"
+  ON user_profiles
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+```
+
+**Role-based access**:
+```sql
+CREATE POLICY "Admins can access all"
+  ON sensitive_data
+  USING (
+    EXISTS (
+      SELECT 1 FROM user_roles
+      WHERE user_id = auth.uid()
+      AND role = 'admin'
+    )
+  );
+```
+
+## Minimum Privilege Principle
+
+### Database
+- Service accounts with ONLY necessary permissions
+- Read-only accounts for analytics
+- Separate accounts for different services
+
+### API Keys
+- Scoped permissions (not root/admin)
+- Rotate keys regularly
+- Revoke unused keys
+
+### User Roles
+- Granular role definitions
+- Least privilege by default
+- Regular access reviews
+
+## Security Checklist
+
+Before any commit/deployment:
+- [ ] No secrets in code
+- [ ] .env in .gitignore
+- [ ] PII properly masked in logs
+- [ ] RLS enabled on all tables
+- [ ] Policies tested
+- [ ] HTTPS everywhere
+- [ ] Input validation in place
+- [ ] SQL injection prevention
+- [ ] XSS prevention
+- [ ] CSRF protection (for web)
+
+## When in Doubt
+
+If you're UNSURE about a security decision:
+
+**STOP and ask for review**
+
+Security mistakes can have serious consequences. Better to pause and confirm than to deploy a vulnerability.
+
+## Reporting Security Issues
+
+If you discover a security vulnerability:
+1. DO NOT commit the fix publicly
+2. DO NOT discuss in public channels
+3. Report to: security@popcode.com.br
+4. Wait for guidance before proceeding
